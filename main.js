@@ -28,6 +28,10 @@ if (!streamkey) {
 
 const video = "assets/background_720p.mp4";
 const fontpath = process.env.fontpath;
+if (!fontpath || !fs.existsSync(fontpath)) {
+    console.error(`Font file not found: set the 'fontpath' env var to an existing .ttf/.otf file (got: ${fontpath ?? 'unset'}).`);
+    process.exit(1);
+}
 
 function getAudioDuration(filePath) {
     return new Promise((resolve, reject) => {
