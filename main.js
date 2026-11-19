@@ -3,7 +3,6 @@ import { spawn } from 'child_process'
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import yaml from 'js-yaml';
 
 const server = express()
 const audioDirs = ['./audio', './audio_2', './audio_3', './audio_4', './audio_5', './audio_6'];
@@ -11,20 +10,20 @@ let currentAudioDirIndex = 0;
 const publicDir = path.resolve(process.cwd(), 'public');
 server.use(express.json());
 
-// Read stream key from render.yaml
-let streamkey;
-try {
-    const renderYaml = fs.readFileSync('render.yaml', 'utf8');
-    const doc = yaml.load(renderYaml);
-    const secret = doc.secrets.find(s => s.name === 'streamkey');
-    if (secret) {
+// Stream key: env var `streamkey` (or .env) first, render.yaml (gitignored) as a fallback
+let streamkey = process.env.streamkey;
+if (!streamkey) {
+    try {
+        const { default: yaml } = await import('js-yaml');
+        const renderYaml = fs.readFileSync('render.yaml', 'utf8');
+        const doc = yaml.load(renderYaml);
+        const secret = doc.secrets.find(s => s.name === 'streamkey');
+        if (!secret) throw new Error("Secret 'streamkey' not found in render.yaml");
         streamkey = secret.value;
-    } else {
-        throw new Error("Secret 'streamkey' not found in render.yaml");
+    } catch (e) {
+        console.error("Set the 'streamkey' env var (see .env.example) or provide render.yaml (needs `npm i js-yaml`).", e);
+        process.exit(1);
     }
-} catch (e) {
-    console.error('Could not read stream key from render.yaml.', e);
-    process.exit(1);
 }
 
 const video = "assets/background_720p.mp4";

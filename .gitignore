@@ -6,3 +6,5 @@ package.lock.json
 
 # secrets (stream key)
 render.yaml
+
+.env
